@@ -197,6 +197,69 @@
     .kpi-val.green { color: var(--green); }
     .kpi-val.amber { color: var(--amber); }
     .kpi-val.accent { color: var(--accent); }
+    .kpi-val.purple { color: var(--purple); }
+
+    /* Slim Monthly North Star Progress Bar */
+    .northstar-bar {
+      margin: 2px max(14px, env(safe-area-inset-right, 0px)) 6px max(14px, env(safe-area-inset-left, 0px));
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 11px;
+      padding: 7px 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      font-size: 0.78rem;
+    }
+
+    .northstar-left {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    .northstar-pill {
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 0.73rem;
+      font-weight: 800;
+      background: var(--purple-bg);
+      color: #ddd6fe;
+      border: 1px solid rgba(167, 139, 250, 0.4);
+    }
+
+    .northstar-pill.hit {
+      background: var(--green-bg);
+      color: #86efac;
+      border-color: rgba(34, 197, 94, 0.45);
+    }
+
+    .northstar-meta {
+      color: var(--muted);
+      font-size: 0.74rem;
+      text-align: right;
+    }
+
+    .chip.speed-fast[aria-pressed="true"] {
+      background: #15803d;
+      border-color: #4ade80;
+    }
+
+    .chip.speed-slow[aria-pressed="true"] {
+      background: #b91c1c;
+      border-color: #fca5a5;
+    }
+
+    .sold-car-wrap {
+      display: none;
+    }
+
+    .sold-car-wrap.show {
+      display: block;
+    }
 
     /* Main Responsive Shell: Cover Screen (1 col) vs Unfolded Z Fold 8 (2-col split cockpit) */
     .shell {
@@ -815,6 +878,14 @@
     </div>
   </section>
 
+  <section class="northstar-bar" aria-label="Monthly North Star progress">
+    <div class="northstar-left">
+      <span id="nsMonthLabel">North Star</span>
+      <span id="nsClosedPill" class="northstar-pill">0 / 4 Closed</span>
+    </div>
+    <div id="nsMetaText" class="northstar-meta">Target: 4+ deals/mo</div>
+  </section>
+
   <main class="shell">
     <!-- LEFT PANE: 5-Second Quick Log Form -->
     <section id="paneLog" class="pane pane-log" aria-label="Log new WhatsApp lead">
@@ -843,8 +914,29 @@
           </div>
 
           <div class="field">
+            <div class="field-label">
+              <span>Ad Version</span>
+              <span id="verPreview" class="field-hint">Auto from car</span>
+            </div>
+            <div id="newVersionChips" class="chip-wrap" role="group" aria-label="Select ad version"></div>
+          </div>
+
+          <div class="field">
             <div class="field-label"><span>Status</span></div>
             <div id="newStatusChips" class="chip-wrap" role="group" aria-label="Select status"></div>
+          </div>
+
+          <div id="newSoldCarWrap" class="field sold-car-wrap">
+            <label class="field-label" for="newSoldCar">
+              <span>Sold Car (Only If Cross-Sold)</span>
+              <span class="field-hint">Leave blank if same car</span>
+            </label>
+            <input id="newSoldCar" class="input-text" type="text" autocomplete="off" placeholder="e.g. 2016 Honda City E (JRS5759) — Cross-Sell" />
+          </div>
+
+          <div class="field">
+            <div class="field-label"><span>Reply Speed (1-Tap)</span></div>
+            <div id="newSpeedChips" class="chip-wrap" role="group" aria-label="Select reply speed"></div>
           </div>
 
           <div class="field">
@@ -950,8 +1042,26 @@
       </div>
 
       <div class="field">
-        <div class="field-label"><span>Car (If Cross-Sold / Changed)</span></div>
+        <div class="field-label"><span>Car (Enquired Ad Car)</span></div>
         <div id="editCarChips" class="chip-wrap" role="group" aria-label="Update car"></div>
+      </div>
+
+      <div class="field">
+        <div class="field-label"><span>Ad Version</span></div>
+        <div id="editVersionChips" class="chip-wrap" role="group" aria-label="Update ad version"></div>
+      </div>
+
+      <div class="field">
+        <div class="field-label"><span>Reply Speed</span></div>
+        <div id="editSpeedChips" class="chip-wrap" role="group" aria-label="Update reply speed"></div>
+      </div>
+
+      <div class="field">
+        <label class="field-label" for="editSoldCar">
+          <span>Sold Car (Only If Cross-Sold)</span>
+          <span class="field-hint">Leave blank if same car</span>
+        </label>
+        <input id="editSoldCar" class="input-text" type="text" autocomplete="off" placeholder="e.g. 2016 Honda City E (JRS5759)" />
       </div>
 
       <div class="row-2 field">
@@ -1020,30 +1130,37 @@
     const STATUS_LIST = ['No-Reply', 'Serious', 'Viewing', 'Loan Docs', 'Booked', 'Closed', 'Lost'];
     const REASON_LIST = ['None', 'No-Reply', 'TK-Price', 'TK-Loan', 'Wrong-Car', 'SG-Bleed', 'MY-Bleed', 'Still-Considering', 'Bought-Elsewhere'];
     const ORIGIN_LIST = ['Unknown', 'JB', 'MY-SG', 'SG-Bleed', 'MY-Bleed'];
+    const VERSION_LIST = ['V1', 'V2', 'V3', 'Evergreen', 'Retargeting', 'Organic'];
+    const SPEED_LIST = ['<5m', '5-30m', '30-60m', '>1h', 'N/A'];
 
     const state = {
       cars: [],
       leads: [],
       todayYmd: '',
       currentWeek: '',
+      currentMonth: '',
       activeTab: 'log',       // mobile tab: 'log' | 'leads' | 'followup'
       listMode: 'all',        // right pane mode: 'all' | 'followup'
       filterCar: 'ALL',
       search: '',
       form: {
         car: '',
+        adVersion: 'V1',
         status: 'No-Reply',
         reason: 'No-Reply',
         origin: 'Unknown',
+        replySpeed: 'N/A',
         dateMode: 'today',    // 'today' | 'yesterday' | '2d' | 'custom'
         customDate: ''
       },
       edit: {
         id: '',
         car: '',
+        adVersion: 'V1',
         status: '',
         reason: '',
         origin: '',
+        replySpeed: 'N/A',
         firstDate: ''
       },
       dupLead: null
@@ -1151,6 +1268,11 @@
     function carAccent(label) {
       const found = state.cars.find(c => c.label === label);
       return found ? found.accent : '#94a3b8';
+    }
+
+    function carDefaultVersion(label) {
+      const found = state.cars.find(c => c.label === label);
+      return (found && found.adVersion) ? found.adVersion : 'V1';
     }
 
     let toastTimer = null;
@@ -1270,6 +1392,8 @@
         let cls = 'chip' + extraClass;
         if (opts && opts.statusPrefix) cls += ' status-' + val.replace(/\s+/g, '');
         if (val === 'SG-Bleed' || val === 'MY-Bleed') cls += ' bleed-chip';
+        if (val === '<5m') cls += ' speed-fast';
+        if (val === '>1h') cls += ' speed-slow';
         btn.className = cls;
         btn.setAttribute('aria-pressed', String(val === selectedValue));
         if (accent) {
@@ -1326,13 +1450,21 @@
       }));
       if (!state.form.car && carItems.length) {
         state.form.car = carItems[0].value;
+        state.form.adVersion = carDefaultVersion(state.form.car);
       }
 
       renderChipGroup('newCarChips', carItems, state.form.car, val => {
         state.form.car = val;
+        state.form.adVersion = carDefaultVersion(val);
         renderFormChips();
         checkDuplicatePhone();
       });
+
+      renderChipGroup('newVersionChips', VERSION_LIST, state.form.adVersion, val => {
+        state.form.adVersion = val;
+        renderFormChips();
+      });
+      document.getElementById('verPreview').textContent = state.form.adVersion;
 
       renderChipGroup('newStatusChips', STATUS_LIST, state.form.status, val => {
         state.form.status = val;
@@ -1340,6 +1472,14 @@
         if (val !== 'No-Reply' && state.form.reason === 'No-Reply') state.form.reason = 'None';
         renderFormChips();
       }, { statusPrefix: true });
+
+      const showSold = (state.form.status === 'Booked' || state.form.status === 'Closed');
+      document.getElementById('newSoldCarWrap').classList.toggle('show', showSold);
+
+      renderChipGroup('newSpeedChips', SPEED_LIST, state.form.replySpeed, val => {
+        state.form.replySpeed = val;
+        renderFormChips();
+      });
 
       renderChipGroup('newReasonChips', REASON_LIST, state.form.reason, val => {
         state.form.reason = val;
@@ -1415,7 +1555,7 @@
         if (state.listMode === 'followup' && !isFollowUpDue(l)) return false;
         if (state.filterCar !== 'ALL' && l.car !== state.filterCar) return false;
         if (q) {
-          const hay = (l.name + ' ' + l.phone + ' ' + l.car + ' ' + l.note + ' ' + l.status + ' ' + l.reason + ' ' + l.origin).toLowerCase();
+          const hay = (l.name + ' ' + l.phone + ' ' + l.car + ' ' + (l.adVersion || '') + ' ' + (l.soldCar || '') + ' ' + l.note + ' ' + l.status + ' ' + l.reason + ' ' + l.origin).toLowerCase();
           const phoneMatch = qDigits && l.phone && l.phone.includes(qDigits);
           if (!hay.includes(q) && !phoneMatch) return false;
         }
@@ -1440,6 +1580,12 @@
           ? '<span class="badge amber">' + escapeHtml(l.reason) + '</span>' : '';
         const originPill = (l.origin && l.origin !== 'Unknown')
           ? '<span class="badge ' + originBadgeClass(l.origin) + '">' + escapeHtml(l.origin) + '</span>' : '';
+        const verPill = l.adVersion
+          ? '<span class="badge">' + escapeHtml(l.adVersion) + '</span>' : '';
+        const speedPill = (l.replySpeed && l.replySpeed !== 'N/A')
+          ? '<span class="badge ' + (l.replySpeed === '<5m' ? 'green' : (l.replySpeed === '>1h' ? 'red' : 'amber')) + '">&#9201; ' + escapeHtml(l.replySpeed) + '</span>' : '';
+        const soldPill = l.soldCar
+          ? '<span class="badge purple">Cross-Sold: ' + escapeHtml(l.soldCar) + '</span>' : '';
         const pingPill = due
           ? '<span class="badge amber">Quiet ' + daysAgo + 'd</span>' : '';
 
@@ -1454,7 +1600,7 @@
             '</div>' +
             '<div class="badges">' +
               '<span class="badge"><span class="car-dot" style="background:' + escapeHtml(carAccent(l.car)) + '"></span>' + escapeHtml(shortCarName(l.car)) + '</span>' +
-              originPill + reasonPill + pingPill +
+              verPill + speedPill + originPill + reasonPill + soldPill + pingPill +
             '</div>' +
             '<div class="lead-meta">' +
               '<span>1st: ' + escapeHtml(l.firstDate) + ' (' + escapeHtml(l.firstDay) + ')</span>' +
@@ -1515,6 +1661,16 @@
         state.edit.car = val;
         renderEditChips();
       });
+
+      renderChipGroup('editVersionChips', VERSION_LIST, state.edit.adVersion, val => {
+        state.edit.adVersion = val;
+        renderEditChips();
+      });
+
+      renderChipGroup('editSpeedChips', SPEED_LIST, state.edit.replySpeed, val => {
+        state.edit.replySpeed = val;
+        renderEditChips();
+      });
     }
 
     function openEditDialog(leadId) {
@@ -1523,9 +1679,11 @@
       state.edit = {
         id: lead.id,
         car: lead.car,
+        adVersion: lead.adVersion || 'V1',
         status: lead.status,
         reason: lead.reason || 'None',
         origin: lead.origin || 'Unknown',
+        replySpeed: lead.replySpeed || 'N/A',
         firstDate: lead.firstDate || ''
       };
       document.getElementById('editDialogTitle').textContent = lead.name || ('+' + lead.phone) || 'Update Lead';
@@ -1536,6 +1694,7 @@
       document.getElementById('editFirstDate').value = lead.firstDate || '';
       document.getElementById('editFirstDate').max = state.todayYmd || getLocalMytTodayYmd();
       document.getElementById('editNote').value = lead.note || '';
+      document.getElementById('editSoldCar').value = lead.soldCar || '';
 
       const waBtn = document.getElementById('editWaBtn');
       if (lead.phone) {
@@ -1605,6 +1764,7 @@
       state.leads = res.leads || [];
       state.todayYmd = res.todayYmd || getLocalMytTodayYmd();
       state.currentWeek = res.currentWeek || '';
+      state.currentMonth = res.currentMonth || state.todayYmd.slice(0, 7);
 
       if (!fromCache) {
         try { localStorage.setItem(CACHE_KEY, JSON.stringify(res)); } catch (e) {}
@@ -1617,6 +1777,17 @@
       document.getElementById('kpiWeekViewing').textContent = res.stats.weekViewing;
       document.getElementById('kpiFollowUp').textContent = res.stats.followUpCount;
       document.getElementById('deskFollowBadge').textContent = res.stats.followUpCount;
+
+      const mClosed = res.stats.monthClosed || 0;
+      const mBooked = res.stats.monthBooked || 0;
+      const mCross = res.stats.monthCrossSellClosed || 0;
+      const mTarget = res.stats.monthTarget || 4;
+      document.getElementById('nsMonthLabel').textContent = state.currentMonth + ' North Star';
+      const nsPill = document.getElementById('nsClosedPill');
+      nsPill.textContent = mClosed + ' / ' + mTarget + ' Closed';
+      nsPill.classList.toggle('hit', mClosed >= mTarget);
+      document.getElementById('nsMetaText').textContent =
+        'Booked: ' + mBooked + (mCross ? (' · Cross-Sell: ' + mCross) : '');
 
       const badge = document.getElementById('navFollowBadge');
       badge.textContent = res.stats.followUpCount;
@@ -1647,10 +1818,13 @@
       document.getElementById('newPhone').value = '';
       document.getElementById('newName').value = '';
       document.getElementById('newNote').value = '';
+      document.getElementById('newSoldCar').value = '';
       document.getElementById('newCustomDate').value = '';
+      state.form.adVersion = carDefaultVersion(state.form.car);
       state.form.status = 'No-Reply';
       state.form.reason = 'No-Reply';
       state.form.origin = 'Unknown';
+      state.form.replySpeed = 'N/A';
       state.form.dateMode = 'today';
       state.form.customDate = '';
       state.dupLead = null;
@@ -1672,9 +1846,12 @@
         phone: document.getElementById('newPhone').value,
         name: document.getElementById('newName').value,
         car: state.form.car,
+        adVersion: state.form.adVersion,
         status: state.form.status,
         reason: state.form.reason,
         origin: state.form.origin,
+        replySpeed: state.form.replySpeed,
+        soldCar: document.getElementById('newSoldCar').value,
         note: document.getElementById('newNote').value,
         leadDate: selectedDate
       };
@@ -1710,9 +1887,12 @@
         phone: document.getElementById('editPhone').value,
         name: document.getElementById('editName').value,
         car: state.edit.car,
+        adVersion: state.edit.adVersion,
         status: state.edit.status,
         reason: state.edit.reason,
         origin: state.edit.origin,
+        replySpeed: state.edit.replySpeed,
+        soldCar: document.getElementById('editSoldCar').value,
         note: document.getElementById('editNote').value
       })
         .then(res => {
