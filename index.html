@@ -1,0 +1,1820 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#0b1120" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="CarPro Tap" />
+  <link rel="manifest" href="./manifest.webmanifest" />
+  <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png" />
+  <link rel="apple-touch-icon" href="./icons/icon-192.png" />
+  <title>CarPro Lead Tap</title>
+  <style>
+    :root {
+      --bg: #0b1120;
+      --surface: #131c31;
+      --surface-2: #1b2742;
+      --border: #263556;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --accent-strong: #0284c7;
+      --green: #22c55e;
+      --green-bg: rgba(34, 197, 94, 0.16);
+      --amber: #f59e0b;
+      --amber-bg: rgba(245, 158, 11, 0.18);
+      --red: #f87171;
+      --red-bg: rgba(248, 113, 113, 0.16);
+      --purple: #a78bfa;
+      --purple-bg: rgba(167, 139, 250, 0.16);
+      --radius: 14px;
+      --target-size: 38px;
+      --nav-height: 64px;
+      color-scheme: dark;
+    }
+
+    @media (pointer: coarse) {
+      :root {
+        --target-size: 44px;
+      }
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html {
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      scroll-padding-bottom: calc(var(--nav-height) + env(safe-area-inset-bottom, 0px) + 16px);
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      margin: 0;
+      min-block-size: 100dvh;
+      background: var(--bg);
+      overflow-wrap: break-word;
+      display: flex;
+      flex-direction: column;
+    }
+
+    h1, h2, h3 {
+      margin: 0;
+      text-wrap: balance;
+    }
+
+    p {
+      margin: 0;
+      text-wrap: pretty;
+    }
+
+    :where(button, input, select, textarea, a.btn-link) {
+      font: inherit;
+      color: inherit;
+      min-block-size: var(--target-size);
+      min-inline-size: var(--target-size);
+    }
+
+    /* Top Header */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      background: rgba(11, 17, 32, 0.94);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border);
+      padding: max(10px, env(safe-area-inset-top, 0px)) max(14px, env(safe-area-inset-right, 0px)) 10px max(14px, env(safe-area-inset-left, 0px));
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-inline-size: 0;
+    }
+
+    .brand-icon {
+      inline-size: 34px;
+      block-size: 34px;
+      border-radius: 9px;
+      object-fit: cover;
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      box-shadow: 0 2px 10px rgba(14, 165, 233, 0.25);
+      flex-shrink: 0;
+    }
+
+    .brand-dot {
+      inline-size: 10px;
+      block-size: 10px;
+      border-radius: 50%;
+      background: var(--accent);
+      box-shadow: 0 0 12px var(--accent);
+      flex-shrink: 0;
+      display: none;
+    }
+
+    .brand-title {
+      font-size: clamp(1rem, 0.9rem + 0.5vw, 1.2rem);
+      font-weight: 700;
+      letter-spacing: -0.01em;
+    }
+
+    .brand-sub {
+      font-size: 0.75rem;
+      color: var(--muted);
+    }
+
+    .topbar-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .icon-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 0 11px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      cursor: pointer;
+      font-size: 0.84rem;
+      font-weight: 600;
+    }
+
+    .icon-btn.accent-btn {
+      background: rgba(56, 189, 248, 0.16);
+      border-color: rgba(56, 189, 248, 0.45);
+      color: #bae6fd;
+    }
+
+    .icon-btn:active {
+      transform: scale(0.97);
+    }
+
+    /* Mini KPI strip */
+    .kpi-strip {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 8px;
+      padding: 10px max(14px, env(safe-area-inset-right, 0px)) 6px max(14px, env(safe-area-inset-left, 0px));
+    }
+
+    .kpi-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 8px 10px;
+      text-align: center;
+    }
+
+    .kpi-val {
+      font-size: clamp(1.05rem, 0.95rem + 0.5vw, 1.3rem);
+      font-weight: 800;
+      line-height: 1.15;
+    }
+
+    .kpi-lbl {
+      font-size: 0.7rem;
+      color: var(--muted);
+      margin-top: 2px;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    .kpi-val.green { color: var(--green); }
+    .kpi-val.amber { color: var(--amber); }
+    .kpi-val.accent { color: var(--accent); }
+
+    /* Main Responsive Shell: Cover Screen (1 col) vs Unfolded Z Fold 8 (2-col split cockpit) */
+    .shell {
+      flex: 1;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: 14px;
+      padding: 8px max(14px, env(safe-area-inset-right, 0px)) calc(var(--nav-height) + env(safe-area-inset-bottom, 0px) + 16px) max(14px, env(safe-area-inset-left, 0px));
+      max-inline-size: 1320px;
+      inline-size: 100%;
+      margin-inline: auto;
+    }
+
+    .pane {
+      min-inline-size: 0;
+    }
+
+    /* Unfolded Galaxy Z Fold 8 inner screen (~680px+) & desktop */
+    @media (min-width: 680px) {
+      .shell {
+        grid-template-columns: minmax(320px, 420px) minmax(0, 1fr);
+        align-items: start;
+        padding-bottom: max(20px, env(safe-area-inset-bottom, 0px));
+      }
+
+      .pane-log {
+        position: sticky;
+        top: 68px;
+      }
+
+      .bottom-nav {
+        display: none !important;
+      }
+
+      .mobile-hidden {
+        display: block !important;
+      }
+
+      .desktop-right-tabs {
+        display: flex !important;
+      }
+    }
+
+    /* Mobile Cover Screen tab visibility */
+    .mobile-hidden {
+      display: none;
+    }
+
+    .desktop-right-tabs {
+      display: none;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    /* Panels & Form */
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px;
+    }
+
+    .panel-title {
+      font-size: 0.95rem;
+      font-weight: 700;
+      margin-bottom: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .field {
+      margin-bottom: 12px;
+    }
+
+    .field-label {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 0.76rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--muted);
+      margin-bottom: 6px;
+    }
+
+    .field-hint {
+      font-size: 0.74rem;
+      font-weight: 700;
+      text-transform: none;
+      letter-spacing: 0;
+      color: var(--accent);
+    }
+
+    .field-hint.backdate {
+      color: var(--amber);
+    }
+
+    .input-text {
+      inline-size: 100%;
+      padding: 10px 12px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+      font-size: 1rem;
+    }
+
+    .input-text:focus {
+      outline: 2px solid var(--accent);
+      outline-offset: 1px;
+      border-color: var(--accent);
+    }
+
+    .custom-date-wrap {
+      margin-top: 8px;
+      display: none;
+    }
+
+    .custom-date-wrap.show {
+      display: block;
+    }
+
+    .row-2 {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+      gap: 8px;
+    }
+
+    /* Chip Grid */
+    .chip-wrap {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+    }
+
+    .chip {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 7px 12px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      font-size: 0.85rem;
+      font-weight: 600;
+      cursor: pointer;
+      user-select: none;
+      transition: background 0.12s ease, border-color 0.12s ease, transform 0.08s ease;
+    }
+
+    .chip:active {
+      transform: scale(0.96);
+    }
+
+    .chip[aria-pressed="true"] {
+      background: var(--accent-strong);
+      border-color: var(--accent);
+      color: #ffffff;
+      box-shadow: 0 0 0 1px rgba(56, 189, 248, 0.35);
+    }
+
+    .chip.status-Serious[aria-pressed="true"],
+    .chip.status-Viewing[aria-pressed="true"],
+    .chip.status-LoanDocs[aria-pressed="true"] {
+      background: #15803d;
+      border-color: #4ade80;
+    }
+
+    .chip.status-Booked[aria-pressed="true"],
+    .chip.status-Closed[aria-pressed="true"] {
+      background: #6d28d9;
+      border-color: #c4b5fd;
+    }
+
+    .chip.status-No-Reply[aria-pressed="true"],
+    .chip.status-Lost[aria-pressed="true"] {
+      background: #b91c1c;
+      border-color: #fca5a5;
+    }
+
+    .chip.date-backdate[aria-pressed="true"] {
+      background: #b45309;
+      border-color: #fbbf24;
+      color: #ffffff;
+      box-shadow: 0 0 0 1px rgba(251, 191, 36, 0.35);
+    }
+
+    .chip.bleed-chip[aria-pressed="true"] {
+      background: #b91c1c;
+      border-color: #fca5a5;
+      color: #ffffff;
+    }
+
+    .car-dot {
+      inline-size: 8px;
+      block-size: 8px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+
+    /* Duplicate warning banner */
+    .dup-banner {
+      display: none;
+      margin-top: 8px;
+      padding: 10px 12px;
+      border-radius: 10px;
+      background: var(--amber-bg);
+      border: 1px solid rgba(245, 158, 11, 0.5);
+      color: #fde68a;
+      font-size: 0.85rem;
+      gap: 8px;
+      flex-direction: column;
+    }
+
+    .dup-banner.show {
+      display: flex;
+    }
+
+    .dup-btn {
+      align-self: flex-start;
+      padding: 6px 12px;
+      border-radius: 8px;
+      border: none;
+      background: var(--amber);
+      color: #0b1120;
+      font-weight: 700;
+      font-size: 0.84rem;
+      cursor: pointer;
+    }
+
+    /* Primary CTA */
+    .btn-primary {
+      inline-size: 100%;
+      min-block-size: 50px;
+      border-radius: 12px;
+      border: none;
+      background: linear-gradient(135deg, #0ea5e9, #2563eb);
+      color: #ffffff;
+      font-size: 1rem;
+      font-weight: 800;
+      letter-spacing: 0.01em;
+      cursor: pointer;
+      box-shadow: 0 6px 18px rgba(14, 165, 233, 0.25);
+    }
+
+    .btn-primary:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+    }
+
+    .btn-secondary {
+      padding: 8px 14px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    /* Leads Pane & Container Query Cards */
+    .filter-bar {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    .leads-container {
+      container: lead-list / inline-size;
+    }
+
+    .leads-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: 10px;
+    }
+
+    @container lead-list (inline-size >= 620px) {
+      .leads-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+
+    .lead-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      min-inline-size: 0;
+    }
+
+    .lead-card.due-followup {
+      border-color: rgba(245, 158, 11, 0.65);
+    }
+
+    .lead-top {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .lead-who {
+      min-inline-size: 0;
+    }
+
+    .lead-name {
+      font-size: 0.98rem;
+      font-weight: 700;
+      line-height: 1.25;
+    }
+
+    .lead-phone {
+      font-size: 0.82rem;
+      color: var(--muted);
+      font-variant-numeric: tabular-nums;
+      margin-top: 2px;
+    }
+
+    .badges {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+      align-items: center;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 3px 8px;
+      border-radius: 999px;
+      font-size: 0.74rem;
+      font-weight: 700;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+    }
+
+    .badge.green { background: var(--green-bg); color: #86efac; border-color: rgba(34, 197, 94, 0.35); }
+    .badge.amber { background: var(--amber-bg); color: #fde68a; border-color: rgba(245, 158, 11, 0.35); }
+    .badge.red { background: var(--red-bg); color: #fecaca; border-color: rgba(248, 113, 113, 0.35); }
+    .badge.purple { background: var(--purple-bg); color: #ddd6fe; border-color: rgba(167, 139, 250, 0.35); }
+    .badge.blue { background: rgba(56, 189, 248, 0.16); color: #bae6fd; border-color: rgba(56, 189, 248, 0.35); }
+
+    .lead-meta {
+      font-size: 0.78rem;
+      color: var(--muted);
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px 10px;
+    }
+
+    .lead-note {
+      font-size: 0.84rem;
+      color: #cbd5e1;
+      background: rgba(11, 17, 32, 0.55);
+      border-radius: 8px;
+      padding: 6px 9px;
+    }
+
+    .lead-history {
+      font-size: 0.74rem;
+      color: #93c5fd;
+    }
+
+    .lead-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 2px;
+    }
+
+    .btn-wa {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 0 12px;
+      border-radius: 10px;
+      background: #16a34a;
+      color: #ffffff;
+      text-decoration: none;
+      font-size: 0.85rem;
+      font-weight: 700;
+      flex: 1;
+    }
+
+    .btn-edit {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 0 12px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      font-size: 0.85rem;
+      font-weight: 700;
+      cursor: pointer;
+      flex: 1;
+    }
+
+    .btn-ping {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 0 12px;
+      border-radius: 10px;
+      border: 1px solid rgba(245, 158, 11, 0.5);
+      background: var(--amber-bg);
+      color: #fde68a;
+      font-size: 0.82rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    /* Bottom Navigation Bar (Cover Screen) */
+    .bottom-nav {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      z-index: 30;
+      background: rgba(19, 28, 49, 0.96);
+      backdrop-filter: blur(14px);
+      border-top: 1px solid var(--border);
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      padding: 6px max(10px, env(safe-area-inset-right, 0px)) max(8px, env(safe-area-inset-bottom, 0px)) max(10px, env(safe-area-inset-left, 0px));
+      gap: 6px;
+    }
+
+    .nav-btn {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 2px;
+      border: none;
+      border-radius: 10px;
+      background: transparent;
+      color: var(--muted);
+      font-size: 0.74rem;
+      font-weight: 700;
+      cursor: pointer;
+      min-block-size: 48px;
+      position: relative;
+    }
+
+    .nav-btn[aria-current="page"] {
+      background: rgba(56, 189, 248, 0.14);
+      color: var(--accent);
+    }
+
+    .nav-badge {
+      position: absolute;
+      top: 4px;
+      right: 18%;
+      background: var(--amber);
+      color: #0b1120;
+      font-size: 0.68rem;
+      font-weight: 800;
+      border-radius: 999px;
+      padding: 1px 6px;
+      min-inline-size: 18px;
+      text-align: center;
+    }
+
+    /* Native Modal Dialog */
+    dialog {
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      background: var(--surface);
+      color: var(--text);
+      padding: 0;
+      inline-size: min(94dvw, 520px);
+      max-block-size: 88dvh;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.6);
+    }
+
+    dialog[open] {
+      display: flex;
+      flex-direction: column;
+    }
+
+    dialog:modal {
+      overscroll-behavior: contain;
+    }
+
+    dialog::backdrop {
+      background: rgba(2, 6, 23, 0.72);
+      backdrop-filter: blur(4px);
+      overflow: hidden;
+      overscroll-behavior: contain;
+    }
+
+    .dialog-head {
+      padding: 14px 16px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .dialog-head h1 {
+      font-size: 1.05rem;
+      font-weight: 800;
+    }
+
+    .dialog-body {
+      padding: 14px 16px;
+      overflow-y: auto;
+      flex: 1;
+    }
+
+    .dialog-foot {
+      padding: 12px 16px max(12px, env(safe-area-inset-bottom, 0px));
+      border-top: 1px solid var(--border);
+      display: flex;
+      gap: 8px;
+    }
+
+    /* Toast */
+    .toast {
+      position: fixed;
+      top: max(14px, env(safe-area-inset-top, 0px));
+      left: 50%;
+      transform: translateX(-50%) translateY(-120%);
+      z-index: 60;
+      background: #16a34a;
+      color: #ffffff;
+      padding: 10px 18px;
+      border-radius: 999px;
+      font-size: 0.88rem;
+      font-weight: 700;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
+      transition: transform 0.2s ease;
+      pointer-events: none;
+    }
+
+    .toast.error { background: #dc2626; }
+    .toast.show { transform: translateX(-50%) translateY(0); }
+
+    .empty-state {
+      text-align: center;
+      padding: 28px 14px;
+      color: var(--muted);
+      font-size: 0.9rem;
+      background: var(--surface);
+      border: 1px dashed var(--border);
+      border-radius: var(--radius);
+    }
+
+    .setup-hint {
+      font-size: 0.82rem;
+      color: var(--muted);
+      line-height: 1.45;
+      margin-bottom: 12px;
+    }
+  </style>
+</head>
+<body>
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <header class="topbar">
+    <div class="brand">
+      <img id="brandIcon" class="brand-icon" src="./icons/icon-192.png" alt="CarPro Lead Tap" onerror="this.style.display='none';document.getElementById('brandDot').style.display='block';" />
+      <span id="brandDot" class="brand-dot" aria-hidden="true"></span>
+      <div>
+        <div class="brand-title">CarPro Lead Tap</div>
+        <div id="weekLabel" class="brand-sub">Loading live sheet...</div>
+      </div>
+    </div>
+    <div class="topbar-actions">
+      <button type="button" id="installBtn" class="icon-btn accent-btn" style="display:none;" aria-label="Install app on home screen">
+        <span>+ Install</span>
+      </button>
+      <button type="button" id="settingsBtn" class="icon-btn" style="display:none;padding:0 10px;" aria-label="Connection settings">
+        <span aria-hidden="true">&#9881;</span>
+      </button>
+      <button type="button" id="refreshBtn" class="icon-btn" aria-label="Refresh leads from Google Sheet">
+        <span aria-hidden="true">&#8635;</span>
+        <span>Sync</span>
+      </button>
+    </div>
+  </header>
+
+  <section class="kpi-strip" aria-label="Weekly summary">
+    <div class="kpi-card">
+      <div id="kpiWeekTotal" class="kpi-val accent">-</div>
+      <div class="kpi-lbl">Wk Chats</div>
+    </div>
+    <div class="kpi-card">
+      <div id="kpiWeekSerious" class="kpi-val green">-</div>
+      <div class="kpi-lbl">Serious+</div>
+    </div>
+    <div class="kpi-card">
+      <div id="kpiWeekViewing" class="kpi-val green">-</div>
+      <div class="kpi-lbl">Viewing+</div>
+    </div>
+    <div class="kpi-card">
+      <div id="kpiFollowUp" class="kpi-val amber">-</div>
+      <div class="kpi-lbl">24h Ping</div>
+    </div>
+  </section>
+
+  <main class="shell">
+    <!-- LEFT PANE: 5-Second Quick Log Form -->
+    <section id="paneLog" class="pane pane-log" aria-label="Log new WhatsApp lead">
+      <div class="panel">
+        <div class="panel-title">
+          <span>+ Quick Log WhatsApp Lead</span>
+          <button type="button" id="resetFormBtn" class="btn-secondary" style="min-block-size:34px;padding:4px 10px;font-size:0.78rem;">Clear</button>
+        </div>
+
+        <form id="createForm" novalidate>
+          <div class="field">
+            <label class="field-label" for="newPhone">
+              <span>Phone Number (Paste from WA)</span>
+              <span id="phonePreview" class="field-hint"></span>
+            </label>
+            <input id="newPhone" class="input-text" type="tel" inputmode="tel" autocomplete="off" placeholder="012-345 6789 or +65 8123 4567" />
+            <div id="dupBanner" class="dup-banner" role="alert">
+              <div id="dupText"></div>
+              <button type="button" id="dupOpenBtn" class="dup-btn">Open Existing Lead to Update</button>
+            </div>
+          </div>
+
+          <div class="field">
+            <div class="field-label"><span>Car Enquired (1-Tap)</span></div>
+            <div id="newCarChips" class="chip-wrap" role="group" aria-label="Select car"></div>
+          </div>
+
+          <div class="field">
+            <div class="field-label"><span>Status</span></div>
+            <div id="newStatusChips" class="chip-wrap" role="group" aria-label="Select status"></div>
+          </div>
+
+          <div class="field">
+            <div class="field-label"><span>Reason / Objection</span></div>
+            <div id="newReasonChips" class="chip-wrap" role="group" aria-label="Select reason"></div>
+          </div>
+
+          <div class="field">
+            <div class="field-label"><span>Buyer Origin</span></div>
+            <div id="newOriginChips" class="chip-wrap" role="group" aria-label="Select origin"></div>
+          </div>
+
+          <div class="field">
+            <div class="field-label">
+              <span>Lead Date</span>
+              <span id="datePreview" class="field-hint">Today</span>
+            </div>
+            <div id="newDateChips" class="chip-wrap" role="group" aria-label="Select lead date"></div>
+            <div id="customDateWrap" class="custom-date-wrap">
+              <input id="newCustomDate" class="input-text" type="date" aria-label="Pick custom lead date" />
+            </div>
+          </div>
+
+          <div class="row-2 field">
+            <div>
+              <label class="field-label" for="newName">Name (Optional)</label>
+              <input id="newName" class="input-text" type="text" autocomplete="off" placeholder="e.g. Ah Ming" />
+            </div>
+            <div>
+              <label class="field-label" for="newNote">Quick Note</label>
+              <input id="newNote" class="input-text" type="text" autocomplete="off" placeholder="e.g. Sat 2pm" />
+            </div>
+          </div>
+
+          <button type="submit" id="saveBtn" class="btn-primary">Save Lead</button>
+        </form>
+      </div>
+    </section>
+
+    <!-- RIGHT PANE: Filterable Leads + 24h Follow-Up Radar -->
+    <section id="paneList" class="pane mobile-hidden" aria-label="Leads list and follow-up radar">
+      <div class="desktop-right-tabs">
+        <button type="button" id="deskTabAll" class="chip" aria-pressed="true">All Leads</button>
+        <button type="button" id="deskTabFollow" class="chip" aria-pressed="false">Needs 24h Ping (<span id="deskFollowBadge">0</span>)</button>
+      </div>
+
+      <div class="filter-bar">
+        <input id="searchInput" class="input-text" type="search" placeholder="Search phone, name, car, note..." aria-label="Search leads" />
+        <div id="filterCarChips" class="chip-wrap" role="group" aria-label="Filter by car"></div>
+      </div>
+
+      <div class="leads-container">
+        <div id="leadsGrid" class="leads-grid">
+          <div class="empty-state">Loading leads...</div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Mobile Cover Screen Bottom Navigation -->
+  <nav class="bottom-nav" aria-label="Primary navigation">
+    <button type="button" class="nav-btn" data-tab="log" aria-current="page">
+      <span aria-hidden="true" style="font-size:1.15rem;">&#65291;</span>
+      <span>Log</span>
+    </button>
+    <button type="button" class="nav-btn" data-tab="leads">
+      <span aria-hidden="true" style="font-size:1.1rem;">&#9776;</span>
+      <span>Leads</span>
+    </button>
+    <button type="button" class="nav-btn" data-tab="followup">
+      <span aria-hidden="true" style="font-size:1.1rem;">&#9200;</span>
+      <span>24h Ping</span>
+      <span id="navFollowBadge" class="nav-badge" style="display:none;">0</span>
+    </button>
+  </nav>
+
+  <!-- Native Modal Dialog for 1-Tap Resurrection / Status Update -->
+  <dialog id="editDialog" closedby="any" aria-labelledby="editDialogTitle">
+    <div class="dialog-head">
+      <div>
+        <h1 id="editDialogTitle">Update Lead</h1>
+        <div id="editMeta" class="brand-sub"></div>
+      </div>
+      <button type="button" id="closeDialogBtn" class="icon-btn" aria-label="Close dialog">&#10005;</button>
+    </div>
+
+    <div class="dialog-body">
+      <div id="editHistoryBox" class="lead-history" style="margin-bottom:10px;"></div>
+
+      <div class="field">
+        <div class="field-label"><span>Status (1-Tap Flip)</span></div>
+        <div id="editStatusChips" class="chip-wrap" role="group" aria-label="Update status"></div>
+      </div>
+
+      <div class="field">
+        <div class="field-label"><span>Reason / Objection</span></div>
+        <div id="editReasonChips" class="chip-wrap" role="group" aria-label="Update reason"></div>
+      </div>
+
+      <div class="field">
+        <div class="field-label"><span>Buyer Origin</span></div>
+        <div id="editOriginChips" class="chip-wrap" role="group" aria-label="Update origin"></div>
+      </div>
+
+      <div class="field">
+        <div class="field-label"><span>Car (If Cross-Sold / Changed)</span></div>
+        <div id="editCarChips" class="chip-wrap" role="group" aria-label="Update car"></div>
+      </div>
+
+      <div class="row-2 field">
+        <div>
+          <label class="field-label" for="editPhone">Phone</label>
+          <input id="editPhone" class="input-text" type="tel" inputmode="tel" />
+        </div>
+        <div>
+          <label class="field-label" for="editName">Name</label>
+          <input id="editName" class="input-text" type="text" />
+        </div>
+      </div>
+
+      <div class="row-2 field">
+        <div>
+          <label class="field-label" for="editFirstDate">First Enquiry Date</label>
+          <input id="editFirstDate" class="input-text" type="date" />
+        </div>
+        <div>
+          <label class="field-label" for="editNote">Note</label>
+          <input id="editNote" class="input-text" type="text" placeholder="e.g. Sat 3pm, trade-in" />
+        </div>
+      </div>
+    </div>
+
+    <div class="dialog-foot">
+      <a id="editWaBtn" class="btn-wa btn-link" target="_blank" rel="noopener" style="flex:0 0 auto;">WA Chat</a>
+      <button type="button" id="saveEditBtn" class="btn-primary" style="flex:1;min-block-size:46px;">Save Update</button>
+    </div>
+  </dialog>
+
+  <!-- Standalone PWA Connection Settings Dialog -->
+  <dialog id="setupDialog" closedby="any" aria-labelledby="setupDialogTitle">
+    <div class="dialog-head">
+      <div>
+        <h1 id="setupDialogTitle">Connect Google Sheet</h1>
+        <div class="brand-sub">Saved privately on this phone only</div>
+      </div>
+      <button type="button" id="closeSetupBtn" class="icon-btn" aria-label="Close settings">&#10005;</button>
+    </div>
+
+    <div class="dialog-body">
+      <p class="setup-hint">
+        Paste your deployed Google Apps Script Web App URL (ending in <code>/exec</code>) and your secret PIN from <code>Code.gs</code>. You only need to do this once per device.
+      </p>
+      <div class="field">
+        <label class="field-label" for="cfgApiUrl">Apps Script Web App URL</label>
+        <input id="cfgApiUrl" class="input-text" type="url" autocomplete="off" placeholder="https://script.google.com/macros/s/.../exec" />
+      </div>
+      <div class="field">
+        <label class="field-label" for="cfgPin">Secret PIN</label>
+        <input id="cfgPin" class="input-text" type="password" inputmode="numeric" autocomplete="off" placeholder="Enter your PIN" />
+      </div>
+    </div>
+
+    <div class="dialog-foot">
+      <button type="button" id="saveSetupBtn" class="btn-primary" style="min-block-size:46px;">Save &amp; Sync</button>
+    </div>
+  </dialog>
+
+  <script>
+    const IS_GAS_RUNTIME = (typeof google !== 'undefined' && google.script && google.script.run);
+    const CFG_KEY = 'carpro_lead_tap_cfg_v1';
+    const CACHE_KEY = 'carpro_lead_tap_cache_v1';
+
+    const STATUS_LIST = ['No-Reply', 'Serious', 'Viewing', 'Loan Docs', 'Booked', 'Closed', 'Lost'];
+    const REASON_LIST = ['None', 'No-Reply', 'TK-Price', 'TK-Loan', 'Wrong-Car', 'SG-Bleed', 'MY-Bleed', 'Still-Considering', 'Bought-Elsewhere'];
+    const ORIGIN_LIST = ['Unknown', 'JB', 'MY-SG', 'SG-Bleed', 'MY-Bleed'];
+
+    const state = {
+      cars: [],
+      leads: [],
+      todayYmd: '',
+      currentWeek: '',
+      activeTab: 'log',       // mobile tab: 'log' | 'leads' | 'followup'
+      listMode: 'all',        // right pane mode: 'all' | 'followup'
+      filterCar: 'ALL',
+      search: '',
+      form: {
+        car: '',
+        status: 'No-Reply',
+        reason: 'No-Reply',
+        origin: 'Unknown',
+        dateMode: 'today',    // 'today' | 'yesterday' | '2d' | 'custom'
+        customDate: ''
+      },
+      edit: {
+        id: '',
+        car: '',
+        status: '',
+        reason: '',
+        origin: '',
+        firstDate: ''
+      },
+      dupLead: null
+    };
+
+    // --- Date Helpers (MYT UTC+8 safe) ---
+    function getLocalMytTodayYmd() {
+      const now = new Date();
+      const mytMs = now.getTime() + (8 * 60 * 60 * 1000);
+      const d = new Date(mytMs);
+      const y = d.getUTCFullYear();
+      const m = String(d.getUTCMonth() + 1).padStart(2, '0');
+      const day = String(d.getUTCDate()).padStart(2, '0');
+      return y + '-' + m + '-' + day;
+    }
+
+    function shiftYmd(baseYmd, deltaDays) {
+      const ymd = /^\d{4}-\d{2}-\d{2}$/.test(baseYmd || '') ? baseYmd : getLocalMytTodayYmd();
+      const p = ymd.split('-').map(Number);
+      const t = new Date(Date.UTC(p[0], p[1] - 1, p[2] + deltaDays, 12, 0, 0));
+      const y = t.getUTCFullYear();
+      const m = String(t.getUTCMonth() + 1).padStart(2, '0');
+      const d = String(t.getUTCDate()).padStart(2, '0');
+      return y + '-' + m + '-' + d;
+    }
+
+    function shortDayLabel(ymd) {
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(ymd || '')) return '';
+      const p = ymd.split('-').map(Number);
+      const d = new Date(Date.UTC(p[0], p[1] - 1, p[2], 12, 0, 0));
+      const days = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+      return days[d.getUTCDay()];
+    }
+
+    function getSelectedLeadDateYmd() {
+      const base = state.todayYmd || getLocalMytTodayYmd();
+      if (state.form.dateMode === 'yesterday') return shiftYmd(base, -1);
+      if (state.form.dateMode === '2d') return shiftYmd(base, -2);
+      if (state.form.dateMode === 'custom' && /^\d{4}-\d{2}-\d{2}$/.test(state.form.customDate)) {
+        return state.form.customDate;
+      }
+      return base;
+    }
+
+    // --- General Helpers ---
+    function normalizePhone(raw) {
+      let d = String(raw || '').replace(/[^\d]/g, '');
+      if (!d) return '';
+      if (d.startsWith('00')) d = d.slice(2);
+      if (d.startsWith('0')) d = '60' + d.slice(1);
+      else if (d.length >= 9 && d.length <= 10 && d.startsWith('1')) d = '60' + d;
+      return d;
+    }
+
+    function escapeHtml(s) {
+      return String(s || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function daysBetween(fromYmd, toYmd) {
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(fromYmd || '') || !/^\d{4}-\d{2}-\d{2}$/.test(toYmd || '')) return 0;
+      const a = fromYmd.split('-').map(Number);
+      const b = toYmd.split('-').map(Number);
+      return Math.floor((Date.UTC(b[0], b[1] - 1, b[2]) - Date.UTC(a[0], a[1] - 1, a[2])) / 86400000);
+    }
+
+    function isFollowUpDue(lead) {
+      if (lead.status !== 'No-Reply' && lead.status !== 'Serious') return false;
+      if (
+        lead.reason === 'TK-Loan' ||
+        lead.reason === 'SG-Bleed' ||
+        lead.reason === 'MY-Bleed' ||
+        lead.reason === 'Bought-Elsewhere'
+      ) {
+        return false;
+      }
+      if (lead.status === 'No-Reply' && (lead.origin === 'SG-Bleed' || lead.origin === 'MY-Bleed')) {
+        return false;
+      }
+      const lastDate = String(lead.lastUpdated || lead.firstDate || '').slice(0, 10);
+      const diff = daysBetween(lastDate, state.todayYmd || getLocalMytTodayYmd());
+      return diff >= 1 && diff <= 10;
+    }
+
+    function statusBadgeClass(status) {
+      if (status === 'Serious' || status === 'Viewing' || status === 'Loan Docs') return 'green';
+      if (status === 'Booked' || status === 'Closed') return 'purple';
+      if (status === 'No-Reply' || status === 'Lost') return 'red';
+      return 'blue';
+    }
+
+    function originBadgeClass(origin) {
+      if (origin === 'SG-Bleed' || origin === 'MY-Bleed') return 'red';
+      return 'blue';
+    }
+
+    function shortCarName(label) {
+      const found = state.cars.find(c => c.label === label);
+      return found ? found.shortChip : label;
+    }
+
+    function carAccent(label) {
+      const found = state.cars.find(c => c.label === label);
+      return found ? found.accent : '#94a3b8';
+    }
+
+    let toastTimer = null;
+    function showToast(msg, isError) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.toggle('error', !!isError);
+      el.classList.add('show');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.classList.remove('show'), 2800);
+    }
+
+    // --- Standalone PWA Config + Dual-Mode API ---
+    function loadConfig() {
+      try {
+        return JSON.parse(localStorage.getItem(CFG_KEY) || '{}') || {};
+      } catch (e) {
+        return {};
+      }
+    }
+
+    function saveConfig(cfg) {
+      localStorage.setItem(CFG_KEY, JSON.stringify({
+        apiUrl: String(cfg.apiUrl || '').trim(),
+        pin: String(cfg.pin || '').trim()
+      }));
+    }
+
+    function absorbHashSetup() {
+      if (IS_GAS_RUNTIME) return false;
+      const hash = window.location.hash || '';
+      if (!hash.startsWith('#setup=')) return false;
+      try {
+        const b64 = hash.slice(7).replace(/-/g, '+').replace(/_/g, '/');
+        const json = atob(b64);
+        const parsed = JSON.parse(json);
+        if (parsed && parsed.apiUrl) {
+          saveConfig(parsed);
+          history.replaceState(null, '', window.location.pathname + window.location.search);
+          showToast('Connected to CarPro Sheet!');
+          return true;
+        }
+      } catch (e) {
+        // Ignore malformed setup hash
+      }
+      return false;
+    }
+
+    const setupDialog = document.getElementById('setupDialog');
+    function openSetupDialog() {
+      const cfg = loadConfig();
+      document.getElementById('cfgApiUrl').value = cfg.apiUrl || '';
+      document.getElementById('cfgPin').value = cfg.pin || '';
+      if (!setupDialog.open) setupDialog.showModal();
+    }
+
+    function callApi(action, arg) {
+      return new Promise((resolve, reject) => {
+        if (IS_GAS_RUNTIME) {
+          const runner = google.script.run
+            .withSuccessHandler(resolve)
+            .withFailureHandler(err => reject(new Error(err && err.message ? err.message : 'Request failed')));
+          if (action === 'bootstrap') runner.getBootstrapData();
+          else if (action === 'createLead') runner.createLead(arg);
+          else if (action === 'updateLead') runner.updateLead(arg);
+          else if (action === 'markLeadPinged') runner.markLeadPinged(arg);
+          else reject(new Error('Unknown action'));
+          return;
+        }
+
+        const cfg = loadConfig();
+        if (!cfg.apiUrl) {
+          openSetupDialog();
+          reject(new Error('Connect your Google Sheet first'));
+          return;
+        }
+
+        const body = { pin: cfg.pin || '', action: action };
+        if (action === 'markLeadPinged') body.leadId = arg;
+        else if (arg !== undefined) body.payload = arg;
+
+        fetch(cfg.apiUrl, {
+          method: 'POST',
+          redirect: 'follow',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify(body)
+        })
+          .then(res => res.text())
+          .then(txt => {
+            let data;
+            try {
+              data = JSON.parse(txt);
+            } catch (e) {
+              throw new Error('Backend returned HTML instead of JSON. Check Apps Script deployment (Access = Anyone) & redeploy New version.');
+            }
+            if (!data || data.ok === false) {
+              if (data && data.authError) openSetupDialog();
+              throw new Error((data && data.error) ? data.error : 'API request failed');
+            }
+            resolve(data);
+          })
+          .catch(err => reject(err instanceof Error ? err : new Error(String(err))));
+      });
+    }
+
+    // --- Chip Rendering ---
+    function renderChipGroup(containerId, items, selectedValue, onSelect, opts) {
+      const el = document.getElementById(containerId);
+      el.innerHTML = '';
+      items.forEach(item => {
+        const val = typeof item === 'string' ? item : item.value;
+        const label = typeof item === 'string' ? item : item.label;
+        const accent = typeof item === 'object' ? item.accent : null;
+        const extraClass = (typeof item === 'object' && item.extraClass) ? (' ' + item.extraClass) : '';
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        let cls = 'chip' + extraClass;
+        if (opts && opts.statusPrefix) cls += ' status-' + val.replace(/\s+/g, '');
+        if (val === 'SG-Bleed' || val === 'MY-Bleed') cls += ' bleed-chip';
+        btn.className = cls;
+        btn.setAttribute('aria-pressed', String(val === selectedValue));
+        if (accent) {
+          btn.innerHTML = '<span class="car-dot" style="background:' + escapeHtml(accent) + '" aria-hidden="true"></span><span>' + escapeHtml(label) + '</span>';
+        } else {
+          btn.textContent = label === 'Unknown' ? '?' : label;
+        }
+        btn.addEventListener('click', () => onSelect(val));
+        el.appendChild(btn);
+      });
+    }
+
+    function renderDateChips() {
+      const base = state.todayYmd || getLocalMytTodayYmd();
+      const yestYmd = shiftYmd(base, -1);
+      const twoYmd = shiftYmd(base, -2);
+
+      const items = [
+        { value: 'today', label: 'Today' },
+        { value: 'yesterday', label: 'Yesterday (' + shortDayLabel(yestYmd) + ')', extraClass: 'date-backdate' },
+        { value: '2d', label: '2d ago (' + shortDayLabel(twoYmd) + ')', extraClass: 'date-backdate' },
+        { value: 'custom', label: 'Pick date', extraClass: 'date-backdate' }
+      ];
+
+      renderChipGroup('newDateChips', items, state.form.dateMode, val => {
+        state.form.dateMode = val;
+        if (val === 'custom' && !state.form.customDate) {
+          state.form.customDate = yestYmd;
+          document.getElementById('newCustomDate').value = yestYmd;
+        }
+        renderDateChips();
+      });
+
+      const customWrap = document.getElementById('customDateWrap');
+      const customInput = document.getElementById('newCustomDate');
+      customInput.max = base;
+      customWrap.classList.toggle('show', state.form.dateMode === 'custom');
+
+      const resolved = getSelectedLeadDateYmd();
+      const preview = document.getElementById('datePreview');
+      const isBackdated = resolved !== base;
+      preview.textContent = isBackdated
+        ? ('Backdating: ' + shortDayLabel(resolved) + ' · ' + resolved)
+        : ('Today · ' + shortDayLabel(base));
+      preview.classList.toggle('backdate', isBackdated);
+    }
+
+    function renderFormChips() {
+      const liveCars = state.cars.filter(c => c.status === 'LIVE');
+      const carItems = (liveCars.length ? liveCars : state.cars).map(c => ({
+        value: c.label,
+        label: c.shortChip,
+        accent: c.accent
+      }));
+      if (!state.form.car && carItems.length) {
+        state.form.car = carItems[0].value;
+      }
+
+      renderChipGroup('newCarChips', carItems, state.form.car, val => {
+        state.form.car = val;
+        renderFormChips();
+        checkDuplicatePhone();
+      });
+
+      renderChipGroup('newStatusChips', STATUS_LIST, state.form.status, val => {
+        state.form.status = val;
+        if (val === 'No-Reply' && state.form.reason === 'None') state.form.reason = 'No-Reply';
+        if (val !== 'No-Reply' && state.form.reason === 'No-Reply') state.form.reason = 'None';
+        renderFormChips();
+      }, { statusPrefix: true });
+
+      renderChipGroup('newReasonChips', REASON_LIST, state.form.reason, val => {
+        state.form.reason = val;
+        if (val === 'SG-Bleed') state.form.origin = 'SG-Bleed';
+        if (val === 'MY-Bleed') state.form.origin = 'MY-Bleed';
+        renderFormChips();
+      });
+
+      renderChipGroup('newOriginChips', ORIGIN_LIST, state.form.origin, val => {
+        state.form.origin = val;
+        if (val === 'SG-Bleed' && (state.form.reason === 'None' || state.form.reason === 'No-Reply')) {
+          state.form.reason = 'SG-Bleed';
+        }
+        if (val === 'MY-Bleed' && (state.form.reason === 'None' || state.form.reason === 'No-Reply')) {
+          state.form.reason = 'MY-Bleed';
+        }
+        renderFormChips();
+      });
+
+      renderDateChips();
+    }
+
+    function renderFilterCars() {
+      const items = [{ value: 'ALL', label: 'All Cars', accent: '#38bdf8' }].concat(
+        state.cars.map(c => ({ value: c.label, label: c.shortChip, accent: c.accent }))
+      );
+      renderChipGroup('filterCarChips', items, state.filterCar, val => {
+        state.filterCar = val;
+        renderFilterCars();
+        renderLeads();
+      });
+    }
+
+    // --- Live Duplicate Phone Guard ---
+    function checkDuplicatePhone() {
+      const raw = document.getElementById('newPhone').value;
+      const norm = normalizePhone(raw);
+      document.getElementById('phonePreview').textContent = norm ? ('+' + norm) : '';
+
+      const banner = document.getElementById('dupBanner');
+      if (!norm || norm.length < 8) {
+        state.dupLead = null;
+        banner.classList.remove('show');
+        return;
+      }
+
+      const matches = state.leads.filter(l => l.phone && l.phone === norm);
+      if (!matches.length) {
+        state.dupLead = null;
+        banner.classList.remove('show');
+        return;
+      }
+
+      const sameCar = matches.find(l => l.car === state.form.car);
+      const target = sameCar || matches[0];
+      state.dupLead = target;
+
+      const who = target.name ? (target.name + ' · ') : '';
+      const msg = sameCar
+        ? ('Already logged for this car: ' + who + shortCarName(target.car) + ' (' + target.status + ', ' + target.firstDate + '). Update existing card instead?')
+        : ('Returning buyer! Previously enquired: ' + who + shortCarName(target.car) + ' (' + target.status + ', ' + target.firstDate + '). You can update that lead or save a new car row.');
+      document.getElementById('dupText').textContent = msg;
+      banner.classList.add('show');
+    }
+
+    // --- Leads List & Follow-Up Radar ---
+    function renderLeads() {
+      const grid = document.getElementById('leadsGrid');
+      const q = state.search.trim().toLowerCase();
+      const qDigits = q.replace(/[^\d]/g, '');
+
+      const filtered = state.leads.filter(l => {
+        if (state.listMode === 'followup' && !isFollowUpDue(l)) return false;
+        if (state.filterCar !== 'ALL' && l.car !== state.filterCar) return false;
+        if (q) {
+          const hay = (l.name + ' ' + l.phone + ' ' + l.car + ' ' + l.note + ' ' + l.status + ' ' + l.reason + ' ' + l.origin).toLowerCase();
+          const phoneMatch = qDigits && l.phone && l.phone.includes(qDigits);
+          if (!hay.includes(q) && !phoneMatch) return false;
+        }
+        return true;
+      });
+
+      if (!filtered.length) {
+        grid.innerHTML = '<div class="empty-state">' +
+          (state.listMode === 'followup'
+            ? 'All caught up! No quiet leads from 1–10 days ago need a 24h ping right now.'
+            : 'No leads match this filter yet.') +
+          '</div>';
+        return;
+      }
+
+      grid.innerHTML = filtered.map(l => {
+        const due = isFollowUpDue(l);
+        const daysAgo = daysBetween((l.lastUpdated || l.firstDate || '').slice(0, 10), state.todayYmd || getLocalMytTodayYmd());
+        const displayTitle = l.name ? escapeHtml(l.name) : (l.phone ? ('+' + escapeHtml(l.phone)) : 'Unnamed Lead');
+        const waHref = l.phone ? ('https://wa.me/' + encodeURIComponent(l.phone)) : '';
+        const reasonPill = (l.reason && l.reason !== 'None' && l.reason !== l.status && l.reason !== l.origin)
+          ? '<span class="badge amber">' + escapeHtml(l.reason) + '</span>' : '';
+        const originPill = (l.origin && l.origin !== 'Unknown')
+          ? '<span class="badge ' + originBadgeClass(l.origin) + '">' + escapeHtml(l.origin) + '</span>' : '';
+        const pingPill = due
+          ? '<span class="badge amber">Quiet ' + daysAgo + 'd</span>' : '';
+
+        return (
+          '<article class="lead-card' + (due ? ' due-followup' : '') + '">' +
+            '<div class="lead-top">' +
+              '<div class="lead-who">' +
+                '<div class="lead-name">' + displayTitle + '</div>' +
+                (l.phone ? '<div class="lead-phone">+' + escapeHtml(l.phone) + '</div>' : '') +
+              '</div>' +
+              '<span class="badge ' + statusBadgeClass(l.status) + '">' + escapeHtml(l.status) + '</span>' +
+            '</div>' +
+            '<div class="badges">' +
+              '<span class="badge"><span class="car-dot" style="background:' + escapeHtml(carAccent(l.car)) + '"></span>' + escapeHtml(shortCarName(l.car)) + '</span>' +
+              originPill + reasonPill + pingPill +
+            '</div>' +
+            '<div class="lead-meta">' +
+              '<span>1st: ' + escapeHtml(l.firstDate) + ' (' + escapeHtml(l.firstDay) + ')</span>' +
+              '<span>Upd: ' + escapeHtml(l.lastUpdated.slice(5)) + '</span>' +
+            '</div>' +
+            (l.note ? '<div class="lead-note">' + escapeHtml(l.note) + '</div>' : '') +
+            (l.history ? '<div class="lead-history">' + escapeHtml(l.history) + '</div>' : '') +
+            '<div class="lead-actions">' +
+              (waHref ? '<a class="btn-wa btn-link" href="' + waHref + '" target="_blank" rel="noopener">WhatsApp</a>' : '') +
+              '<button type="button" class="btn-edit" data-edit-id="' + escapeHtml(l.id) + '">Update Status</button>' +
+              (due ? '<button type="button" class="btn-ping" data-ping-id="' + escapeHtml(l.id) + '">Pinged</button>' : '') +
+            '</div>' +
+          '</article>'
+        );
+      }).join('');
+
+      grid.querySelectorAll('[data-edit-id]').forEach(btn => {
+        btn.addEventListener('click', () => openEditDialog(btn.getAttribute('data-edit-id')));
+      });
+      grid.querySelectorAll('[data-ping-id]').forEach(btn => {
+        btn.addEventListener('click', () => handleMarkPinged(btn.getAttribute('data-ping-id'), btn));
+      });
+    }
+
+    // --- Native Dialog for 1-Tap Update / Resurrection ---
+    const editDialog = document.getElementById('editDialog');
+
+    function renderEditChips() {
+      const carItems = state.cars.map(c => ({ value: c.label, label: c.shortChip, accent: c.accent }));
+      if (state.edit.car && !carItems.some(c => c.value === state.edit.car)) {
+        carItems.push({ value: state.edit.car, label: state.edit.car, accent: '#94a3b8' });
+      }
+      renderChipGroup('editStatusChips', STATUS_LIST, state.edit.status, val => {
+        state.edit.status = val;
+        if (val !== 'No-Reply' && state.edit.reason === 'No-Reply') state.edit.reason = 'None';
+        renderEditChips();
+      }, { statusPrefix: true });
+
+      renderChipGroup('editReasonChips', REASON_LIST, state.edit.reason, val => {
+        state.edit.reason = val;
+        if (val === 'SG-Bleed') state.edit.origin = 'SG-Bleed';
+        if (val === 'MY-Bleed') state.edit.origin = 'MY-Bleed';
+        renderEditChips();
+      });
+
+      renderChipGroup('editOriginChips', ORIGIN_LIST, state.edit.origin, val => {
+        state.edit.origin = val;
+        if (val === 'SG-Bleed' && (state.edit.reason === 'None' || state.edit.reason === 'No-Reply')) {
+          state.edit.reason = 'SG-Bleed';
+        }
+        if (val === 'MY-Bleed' && (state.edit.reason === 'None' || state.edit.reason === 'No-Reply')) {
+          state.edit.reason = 'MY-Bleed';
+        }
+        renderEditChips();
+      });
+
+      renderChipGroup('editCarChips', carItems, state.edit.car, val => {
+        state.edit.car = val;
+        renderEditChips();
+      });
+    }
+
+    function openEditDialog(leadId) {
+      const lead = state.leads.find(l => l.id === leadId);
+      if (!lead) return;
+      state.edit = {
+        id: lead.id,
+        car: lead.car,
+        status: lead.status,
+        reason: lead.reason || 'None',
+        origin: lead.origin || 'Unknown',
+        firstDate: lead.firstDate || ''
+      };
+      document.getElementById('editDialogTitle').textContent = lead.name || ('+' + lead.phone) || 'Update Lead';
+      document.getElementById('editMeta').textContent = '1st enquiry: ' + lead.firstDate + ' (' + lead.firstDay + ') · Week ' + lead.weekOf;
+      document.getElementById('editHistoryBox').textContent = lead.history ? ('Timeline: ' + lead.history) : '';
+      document.getElementById('editPhone').value = lead.phone || '';
+      document.getElementById('editName').value = lead.name || '';
+      document.getElementById('editFirstDate').value = lead.firstDate || '';
+      document.getElementById('editFirstDate').max = state.todayYmd || getLocalMytTodayYmd();
+      document.getElementById('editNote').value = lead.note || '';
+
+      const waBtn = document.getElementById('editWaBtn');
+      if (lead.phone) {
+        waBtn.href = 'https://wa.me/' + encodeURIComponent(lead.phone);
+        waBtn.style.display = 'inline-flex';
+      } else {
+        waBtn.style.display = 'none';
+      }
+
+      renderEditChips();
+      editDialog.showModal();
+    }
+
+    function attachLightDismiss(dialog) {
+      if ('closedBy' in HTMLDialogElement.prototype) return;
+      const outside = (e, d) => {
+        const r = d.getBoundingClientRect();
+        return e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom;
+      };
+      let pressedOutside = false;
+      dialog.addEventListener('pointerdown', e => { pressedOutside = outside(e, dialog); });
+      dialog.addEventListener('pointerup', e => { if (pressedOutside && outside(e, dialog)) dialog.close(); });
+    }
+
+    document.getElementById('closeDialogBtn').addEventListener('click', () => editDialog.close('cancel'));
+    editDialog.addEventListener('close', () => { editDialog.returnValue = ''; });
+    attachLightDismiss(editDialog);
+
+    document.getElementById('closeSetupBtn').addEventListener('click', () => setupDialog.close('cancel'));
+    attachLightDismiss(setupDialog);
+
+    // --- Navigation (Cover Screen Tabs + Unfolded Right-Pane Tabs) ---
+    function setMobileTab(tab) {
+      state.activeTab = tab;
+      document.querySelectorAll('.nav-btn').forEach(b => {
+        b.setAttribute('aria-current', b.getAttribute('data-tab') === tab ? 'page' : 'false');
+      });
+      const paneLog = document.getElementById('paneLog');
+      const paneList = document.getElementById('paneList');
+      if (tab === 'log') {
+        paneLog.classList.remove('mobile-hidden');
+        paneList.classList.add('mobile-hidden');
+      } else {
+        paneLog.classList.add('mobile-hidden');
+        paneList.classList.remove('mobile-hidden');
+        setListMode(tab === 'followup' ? 'followup' : 'all');
+      }
+    }
+
+    function setListMode(mode) {
+      state.listMode = mode;
+      document.getElementById('deskTabAll').setAttribute('aria-pressed', String(mode === 'all'));
+      document.getElementById('deskTabFollow').setAttribute('aria-pressed', String(mode === 'followup'));
+      renderLeads();
+    }
+
+    document.querySelectorAll('.nav-btn').forEach(b => {
+      b.addEventListener('click', () => setMobileTab(b.getAttribute('data-tab')));
+    });
+    document.getElementById('deskTabAll').addEventListener('click', () => setListMode('all'));
+    document.getElementById('deskTabFollow').addEventListener('click', () => setListMode('followup'));
+
+    // --- Data Sync & Actions ---
+    function applyData(res, fromCache) {
+      if (!res || !res.stats) return;
+      state.cars = res.cars || [];
+      state.leads = res.leads || [];
+      state.todayYmd = res.todayYmd || getLocalMytTodayYmd();
+      state.currentWeek = res.currentWeek || '';
+
+      if (!fromCache) {
+        try { localStorage.setItem(CACHE_KEY, JSON.stringify(res)); } catch (e) {}
+      }
+
+      document.getElementById('weekLabel').textContent =
+        (fromCache ? 'Syncing · ' : '') + 'Week of ' + state.currentWeek + ' · MYT';
+      document.getElementById('kpiWeekTotal').textContent = res.stats.weekTotal;
+      document.getElementById('kpiWeekSerious').textContent = res.stats.weekSerious;
+      document.getElementById('kpiWeekViewing').textContent = res.stats.weekViewing;
+      document.getElementById('kpiFollowUp').textContent = res.stats.followUpCount;
+      document.getElementById('deskFollowBadge').textContent = res.stats.followUpCount;
+
+      const badge = document.getElementById('navFollowBadge');
+      badge.textContent = res.stats.followUpCount;
+      badge.style.display = res.stats.followUpCount > 0 ? 'inline-block' : 'none';
+
+      renderFormChips();
+      renderFilterCars();
+      renderLeads();
+      checkDuplicatePhone();
+    }
+
+    function loadData(silent) {
+      const btn = document.getElementById('refreshBtn');
+      btn.disabled = true;
+      callApi('bootstrap')
+        .then(res => {
+          btn.disabled = false;
+          applyData(res, false);
+          if (!silent) showToast('Synced with Google Sheet');
+        })
+        .catch(err => {
+          btn.disabled = false;
+          showToast(err.message || 'Sync failed', true);
+        });
+    }
+
+    function resetCreateForm() {
+      document.getElementById('newPhone').value = '';
+      document.getElementById('newName').value = '';
+      document.getElementById('newNote').value = '';
+      document.getElementById('newCustomDate').value = '';
+      state.form.status = 'No-Reply';
+      state.form.reason = 'No-Reply';
+      state.form.origin = 'Unknown';
+      state.form.dateMode = 'today';
+      state.form.customDate = '';
+      state.dupLead = null;
+      document.getElementById('dupBanner').classList.remove('show');
+      document.getElementById('phonePreview').textContent = '';
+      renderFormChips();
+    }
+
+    document.getElementById('newCustomDate').addEventListener('change', e => {
+      state.form.customDate = e.target.value;
+      renderDateChips();
+    });
+
+    document.getElementById('createForm').addEventListener('submit', e => {
+      e.preventDefault();
+      const saveBtn = document.getElementById('saveBtn');
+      const selectedDate = getSelectedLeadDateYmd();
+      const payload = {
+        phone: document.getElementById('newPhone').value,
+        name: document.getElementById('newName').value,
+        car: state.form.car,
+        status: state.form.status,
+        reason: state.form.reason,
+        origin: state.form.origin,
+        note: document.getElementById('newNote').value,
+        leadDate: selectedDate
+      };
+      if (!payload.phone.trim() && !payload.name.trim()) {
+        showToast('Enter phone number or name', true);
+        document.getElementById('newPhone').focus();
+        return;
+      }
+      saveBtn.disabled = true;
+      saveBtn.textContent = 'Saving...';
+      callApi('createLead', payload)
+        .then(res => {
+          saveBtn.disabled = false;
+          saveBtn.textContent = 'Save Lead';
+          applyData(res.data, false);
+          resetCreateForm();
+          showToast(selectedDate !== state.todayYmd ? ('Saved for ' + selectedDate + '!') : 'Lead saved!');
+        })
+        .catch(err => {
+          saveBtn.disabled = false;
+          saveBtn.textContent = 'Save Lead';
+          showToast(err.message || 'Save failed', true);
+        });
+    });
+
+    document.getElementById('saveEditBtn').addEventListener('click', () => {
+      const btn = document.getElementById('saveEditBtn');
+      btn.disabled = true;
+      btn.textContent = 'Updating...';
+      callApi('updateLead', {
+        id: state.edit.id,
+        firstDate: document.getElementById('editFirstDate').value,
+        phone: document.getElementById('editPhone').value,
+        name: document.getElementById('editName').value,
+        car: state.edit.car,
+        status: state.edit.status,
+        reason: state.edit.reason,
+        origin: state.edit.origin,
+        note: document.getElementById('editNote').value
+      })
+        .then(res => {
+          btn.disabled = false;
+          btn.textContent = 'Save Update';
+          editDialog.close('saved');
+          applyData(res.data, false);
+          showToast('Lead updated!');
+        })
+        .catch(err => {
+          btn.disabled = false;
+          btn.textContent = 'Save Update';
+          showToast(err.message || 'Update failed', true);
+        });
+    });
+
+    function handleMarkPinged(leadId, btn) {
+      btn.disabled = true;
+      btn.textContent = '...';
+      callApi('markLeadPinged', leadId)
+        .then(res => {
+          applyData(res.data, false);
+          showToast('Marked pinged today');
+        })
+        .catch(err => {
+          btn.disabled = false;
+          btn.textContent = 'Pinged';
+          showToast(err.message || 'Failed', true);
+        });
+    }
+
+    document.getElementById('saveSetupBtn').addEventListener('click', () => {
+      const apiUrl = document.getElementById('cfgApiUrl').value.trim();
+      const pin = document.getElementById('cfgPin').value.trim();
+      if (!apiUrl || !apiUrl.includes('/exec')) {
+        showToast('Paste a valid Apps Script /exec URL', true);
+        return;
+      }
+      saveConfig({ apiUrl, pin });
+      setupDialog.close('saved');
+      loadData(false);
+    });
+
+    document.getElementById('settingsBtn').addEventListener('click', openSetupDialog);
+    document.getElementById('newPhone').addEventListener('input', checkDuplicatePhone);
+    document.getElementById('dupOpenBtn').addEventListener('click', () => {
+      if (state.dupLead) openEditDialog(state.dupLead.id);
+    });
+    document.getElementById('resetFormBtn').addEventListener('click', resetCreateForm);
+    document.getElementById('refreshBtn').addEventListener('click', () => loadData(false));
+    document.getElementById('searchInput').addEventListener('input', e => {
+      state.search = e.target.value;
+      renderLeads();
+    });
+
+    // --- PWA Install Prompt + Service Worker ---
+    let deferredInstallPrompt = null;
+    const installBtn = document.getElementById('installBtn');
+
+    if (!IS_GAS_RUNTIME) {
+      document.getElementById('settingsBtn').style.display = 'inline-flex';
+
+      if ('serviceWorker' in navigator) {
+        window.addEventListener('load', () => {
+          navigator.serviceWorker.register('./sw.js').catch(() => {});
+        });
+      }
+
+      window.addEventListener('beforeinstallprompt', e => {
+        e.preventDefault();
+        deferredInstallPrompt = e;
+        installBtn.style.display = 'inline-flex';
+      });
+
+      window.addEventListener('appinstalled', () => {
+        deferredInstallPrompt = null;
+        installBtn.style.display = 'none';
+        showToast('CarPro Lead Tap installed!');
+      });
+
+      installBtn.addEventListener('click', () => {
+        if (!deferredInstallPrompt) return;
+        deferredInstallPrompt.prompt();
+        deferredInstallPrompt.userChoice.finally(() => {
+          deferredInstallPrompt = null;
+          installBtn.style.display = 'none';
+        });
+      });
+    }
+
+    // --- Boot ---
+    absorbHashSetup();
+    if (!IS_GAS_RUNTIME) {
+      try {
+        const cached = JSON.parse(localStorage.getItem(CACHE_KEY) || 'null');
+        if (cached && cached.stats) applyData(cached, true);
+      } catch (e) {}
+    } else {
+      state.todayYmd = getLocalMytTodayYmd();
+      renderDateChips();
+    }
+    loadData(true);
+  </script>
+</body>
+</html>
