@@ -1,4 +1,4 @@
-const CACHE_NAME = 'carpro-lead-tap-v4';
+const CACHE_NAME = 'carpro-lead-tap-v5';
 const SHELL_ASSETS = [
   './',
   './index.html',

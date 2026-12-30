@@ -1104,16 +1104,16 @@
     </div>
 
     <div class="dialog-body">
-      <p class="setup-hint">
-        Paste your deployed Google Apps Script Web App URL (ending in <code>/exec</code>) and your secret PIN from <code>Code.gs</code>. You only need to do this once per device.
+      <p id="setupHintText" class="setup-hint">
+        Paste your deployed Google Apps Script Web App URL (ending in <code>/exec</code>) and your secret PIN from Apps Script <code>Script Properties</code>. You only need to do this once per device.
       </p>
-      <div class="field">
+      <div id="cfgApiUrlField" class="field">
         <label class="field-label" for="cfgApiUrl">Apps Script Web App URL</label>
         <input id="cfgApiUrl" class="input-text" type="url" autocomplete="off" placeholder="https://script.google.com/macros/s/.../exec" />
       </div>
       <div class="field">
-        <label class="field-label" for="cfgPin">Secret PIN</label>
-        <input id="cfgPin" class="input-text" type="password" inputmode="numeric" autocomplete="off" placeholder="Enter your PIN" />
+        <label class="field-label" for="cfgPin">Secret PIN / Passphrase</label>
+        <input id="cfgPin" class="input-text" type="password" inputmode="text" autocomplete="off" placeholder="Enter your secret PIN or passphrase" />
       </div>
     </div>
 
@@ -1220,7 +1220,13 @@
         .replace(/&/g, '&amp;')
         .replace(/</g, '&lt;')
         .replace(/>/g, '&gt;')
-        .replace(/"/g, '&quot;');
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function safeAccent(color) {
+      const c = String(color || '').trim();
+      return /^#[0-9a-fA-F]{3,8}$/.test(c) ? c : '#94a3b8';
     }
 
     function daysBetween(fromYmd, toYmd) {
@@ -1267,7 +1273,7 @@
 
     function carAccent(label) {
       const found = state.cars.find(c => c.label === label);
-      return found ? found.accent : '#94a3b8';
+      return safeAccent(found ? found.accent : '#94a3b8');
     }
 
     function carDefaultVersion(label) {
@@ -1286,6 +1292,12 @@
     }
 
     // --- Standalone PWA Config + Dual-Mode API ---
+    const GAS_EXEC_URL_RE = /^https:\/\/script\.google\.com\/macros\/s\/[A-Za-z0-9_-]+\/exec$/;
+
+    function isValidGasExecUrl(url) {
+      return GAS_EXEC_URL_RE.test(String(url || '').trim());
+    }
+
     function loadConfig() {
       try {
         return JSON.parse(localStorage.getItem(CFG_KEY) || '{}') || {};
@@ -1295,8 +1307,9 @@
     }
 
     function saveConfig(cfg) {
+      const prev = loadConfig();
       localStorage.setItem(CFG_KEY, JSON.stringify({
-        apiUrl: String(cfg.apiUrl || '').trim(),
+        apiUrl: cfg.apiUrl !== undefined ? String(cfg.apiUrl || '').trim() : String(prev.apiUrl || '').trim(),
         pin: String(cfg.pin || '').trim()
       }));
     }
@@ -1305,16 +1318,24 @@
       if (IS_GAS_RUNTIME) return false;
       const hash = window.location.hash || '';
       if (!hash.startsWith('#setup=')) return false;
+      history.replaceState(null, '', window.location.pathname + window.location.search);
       try {
         const b64 = hash.slice(7).replace(/-/g, '+').replace(/_/g, '/');
         const json = atob(b64);
         const parsed = JSON.parse(json);
-        if (parsed && parsed.apiUrl) {
-          saveConfig(parsed);
-          history.replaceState(null, '', window.location.pathname + window.location.search);
-          showToast('Connected to CarPro Sheet!');
-          return true;
+        const nextUrl = String((parsed && parsed.apiUrl) || '').trim();
+        if (!isValidGasExecUrl(nextUrl)) {
+          showToast('Blocked invalid setup URL', true);
+          return false;
         }
+        const existing = loadConfig();
+        if (existing.apiUrl && existing.apiUrl !== nextUrl) {
+          const ok = window.confirm('Replace existing Google Sheet connection with this new Apps Script /exec URL?');
+          if (!ok) return false;
+        }
+        saveConfig({ apiUrl: nextUrl, pin: parsed.pin || existing.pin || '' });
+        showToast('Connected to CarPro Sheet!');
+        return true;
       } catch (e) {
         // Ignore malformed setup hash
       }
@@ -1324,35 +1345,51 @@
     const setupDialog = document.getElementById('setupDialog');
     function openSetupDialog() {
       const cfg = loadConfig();
-      document.getElementById('cfgApiUrl').value = cfg.apiUrl || '';
+      const urlField = document.getElementById('cfgApiUrlField');
+      if (IS_GAS_RUNTIME) {
+        urlField.style.display = 'none';
+        document.getElementById('setupHintText').textContent =
+          'Enter your secret APP_PIN configured in Apps Script Project Settings -> Script Properties.';
+      } else {
+        urlField.style.display = 'block';
+        document.getElementById('cfgApiUrl').value = cfg.apiUrl || '';
+      }
       document.getElementById('cfgPin').value = cfg.pin || '';
       if (!setupDialog.open) setupDialog.showModal();
     }
 
     function callApi(action, arg) {
       return new Promise((resolve, reject) => {
+        const cfg = loadConfig();
+        const body = { pin: cfg.pin || '', action: action };
+        if (action === 'markLeadPinged') body.leadId = arg;
+        else if (arg !== undefined) body.payload = arg;
+
         if (IS_GAS_RUNTIME) {
-          const runner = google.script.run
-            .withSuccessHandler(resolve)
-            .withFailureHandler(err => reject(new Error(err && err.message ? err.message : 'Request failed')));
-          if (action === 'bootstrap') runner.getBootstrapData();
-          else if (action === 'createLead') runner.createLead(arg);
-          else if (action === 'updateLead') runner.updateLead(arg);
-          else if (action === 'markLeadPinged') runner.markLeadPinged(arg);
-          else reject(new Error('Unknown action'));
+          if (!body.pin) {
+            openSetupDialog();
+            reject(new Error('Enter your Secret PIN first'));
+            return;
+          }
+          google.script.run
+            .withSuccessHandler(data => {
+              if (!data || data.ok === false) {
+                if (data && data.authError) openSetupDialog();
+                reject(new Error((data && data.error) ? data.error : 'API request failed'));
+                return;
+              }
+              resolve(data);
+            })
+            .withFailureHandler(err => reject(new Error(err && err.message ? err.message : 'Request failed')))
+            .rpcCall(body);
           return;
         }
 
-        const cfg = loadConfig();
-        if (!cfg.apiUrl) {
+        if (!isValidGasExecUrl(cfg.apiUrl)) {
           openSetupDialog();
           reject(new Error('Connect your Google Sheet first'));
           return;
         }
-
-        const body = { pin: cfg.pin || '', action: action };
-        if (action === 'markLeadPinged') body.leadId = arg;
-        else if (arg !== undefined) body.payload = arg;
 
         fetch(cfg.apiUrl, {
           method: 'POST',
@@ -1397,7 +1434,7 @@
         btn.className = cls;
         btn.setAttribute('aria-pressed', String(val === selectedValue));
         if (accent) {
-          btn.innerHTML = '<span class="car-dot" style="background:' + escapeHtml(accent) + '" aria-hidden="true"></span><span>' + escapeHtml(label) + '</span>';
+          btn.innerHTML = '<span class="car-dot" style="background:' + safeAccent(accent) + '" aria-hidden="true"></span><span>' + escapeHtml(label) + '</span>';
         } else {
           btn.textContent = label === 'Unknown' ? '?' : label;
         }
@@ -1927,11 +1964,15 @@
     document.getElementById('saveSetupBtn').addEventListener('click', () => {
       const apiUrl = document.getElementById('cfgApiUrl').value.trim();
       const pin = document.getElementById('cfgPin').value.trim();
-      if (!apiUrl || !apiUrl.includes('/exec')) {
-        showToast('Paste a valid Apps Script /exec URL', true);
+      if (!IS_GAS_RUNTIME && !isValidGasExecUrl(apiUrl)) {
+        showToast('Paste a valid https://script.google.com/macros/s/.../exec URL', true);
         return;
       }
-      saveConfig({ apiUrl, pin });
+      if (!pin) {
+        showToast('Enter your secret PIN or passphrase', true);
+        return;
+      }
+      saveConfig(IS_GAS_RUNTIME ? { pin } : { apiUrl, pin });
       setupDialog.close('saved');
       loadData(false);
     });
@@ -1952,8 +1993,9 @@
     let deferredInstallPrompt = null;
     const installBtn = document.getElementById('installBtn');
 
+    document.getElementById('settingsBtn').style.display = 'inline-flex';
+
     if (!IS_GAS_RUNTIME) {
-      document.getElementById('settingsBtn').style.display = 'inline-flex';
 
       if ('serviceWorker' in navigator) {
         window.addEventListener('load', () => {
