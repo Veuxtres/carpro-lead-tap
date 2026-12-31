@@ -838,7 +838,7 @@
 
   <header class="topbar">
     <div class="brand">
-      <img id="brandIcon" class="brand-icon" src="./icons/icon-192.png" alt="CarPro Lead Tap" onerror="this.style.display='none';document.getElementById('brandDot').style.display='block';" />
+      <img id="brandIcon" class="brand-icon" src="./icons/icon-192.png" alt="CarPro Lead Tap" />
       <span id="brandDot" class="brand-dot" aria-hidden="true"></span>
       <div>
         <div class="brand-title">CarPro Lead Tap</div>
@@ -1118,7 +1118,8 @@
     </div>
 
     <div class="dialog-foot">
-      <button type="button" id="saveSetupBtn" class="btn-primary" style="min-block-size:46px;">Save &amp; Sync</button>
+      <button type="button" id="clearDeviceBtn" class="btn-secondary" style="flex:0 0 auto;">Lock / Clear</button>
+      <button type="button" id="saveSetupBtn" class="btn-primary" style="flex:1;min-block-size:46px;">Save &amp; Sync</button>
     </div>
   </dialog>
 
@@ -1358,6 +1359,35 @@
       if (!setupDialog.open) setupDialog.showModal();
     }
 
+    function clearCachedLeads() {
+      try { localStorage.removeItem(CACHE_KEY); } catch (e) {}
+      state.leads = [];
+      state.cars = [];
+      state.dupLead = null;
+      document.getElementById('dupBanner').classList.remove('show');
+      document.getElementById('weekLabel').textContent = 'Locked — enter PIN to sync';
+      document.getElementById('kpiWeekTotal').textContent = '-';
+      document.getElementById('kpiWeekSerious').textContent = '-';
+      document.getElementById('kpiWeekViewing').textContent = '-';
+      document.getElementById('kpiFollowUp').textContent = '-';
+      document.getElementById('deskFollowBadge').textContent = '0';
+      document.getElementById('navFollowBadge').style.display = 'none';
+      document.getElementById('nsClosedPill').textContent = '0 / 4 Closed';
+      document.getElementById('nsClosedPill').classList.remove('hit');
+      document.getElementById('nsMetaText').textContent = 'Enter PIN to load';
+      document.getElementById('leadsGrid').innerHTML = '<div class="empty-state">Locked. Enter your PIN in Settings to load leads.</div>';
+    }
+
+    function clearAllDeviceData() {
+      try { localStorage.removeItem(CFG_KEY); } catch (e) {}
+      clearCachedLeads();
+    }
+
+    function handleAuthError() {
+      clearCachedLeads();
+      openSetupDialog();
+    }
+
     function callApi(action, arg) {
       return new Promise((resolve, reject) => {
         const cfg = loadConfig();
@@ -1367,14 +1397,14 @@
 
         if (IS_GAS_RUNTIME) {
           if (!body.pin) {
-            openSetupDialog();
+            handleAuthError();
             reject(new Error('Enter your Secret PIN first'));
             return;
           }
           google.script.run
             .withSuccessHandler(data => {
               if (!data || data.ok === false) {
-                if (data && data.authError) openSetupDialog();
+                if (data && data.authError) handleAuthError();
                 reject(new Error((data && data.error) ? data.error : 'API request failed'));
                 return;
               }
@@ -1386,7 +1416,7 @@
         }
 
         if (!isValidGasExecUrl(cfg.apiUrl)) {
-          openSetupDialog();
+          handleAuthError();
           reject(new Error('Connect your Google Sheet first'));
           return;
         }
@@ -1406,7 +1436,7 @@
               throw new Error('Backend returned HTML instead of JSON. Check Apps Script deployment (Access = Anyone) & redeploy New version.');
             }
             if (!data || data.ok === false) {
-              if (data && data.authError) openSetupDialog();
+              if (data && data.authError) handleAuthError();
               throw new Error((data && data.error) ? data.error : 'API request failed');
             }
             resolve(data);
@@ -1612,7 +1642,8 @@
         const due = isFollowUpDue(l);
         const daysAgo = daysBetween((l.lastUpdated || l.firstDate || '').slice(0, 10), state.todayYmd || getLocalMytTodayYmd());
         const displayTitle = l.name ? escapeHtml(l.name) : (l.phone ? ('+' + escapeHtml(l.phone)) : 'Unnamed Lead');
-        const waHref = l.phone ? ('https://wa.me/' + encodeURIComponent(l.phone)) : '';
+        const safeWaDigits = normalizePhone(l.phone);
+        const waHref = safeWaDigits ? ('https://wa.me/' + encodeURIComponent(safeWaDigits)) : '';
         const reasonPill = (l.reason && l.reason !== 'None' && l.reason !== l.status && l.reason !== l.origin)
           ? '<span class="badge amber">' + escapeHtml(l.reason) + '</span>' : '';
         const originPill = (l.origin && l.origin !== 'Unknown')
@@ -1734,8 +1765,9 @@
       document.getElementById('editSoldCar').value = lead.soldCar || '';
 
       const waBtn = document.getElementById('editWaBtn');
-      if (lead.phone) {
-        waBtn.href = 'https://wa.me/' + encodeURIComponent(lead.phone);
+      const editWaDigits = normalizePhone(lead.phone);
+      if (editWaDigits) {
+        waBtn.href = 'https://wa.me/' + encodeURIComponent(editWaDigits);
         waBtn.style.display = 'inline-flex';
       } else {
         waBtn.style.display = 'none';
@@ -1975,6 +2007,21 @@
       saveConfig(IS_GAS_RUNTIME ? { pin } : { apiUrl, pin });
       setupDialog.close('saved');
       loadData(false);
+    });
+
+    document.getElementById('clearDeviceBtn').addEventListener('click', () => {
+      const ok = window.confirm('Clear saved PIN, Sheet URL, and cached leads from this device?');
+      if (!ok) return;
+      clearAllDeviceData();
+      document.getElementById('cfgApiUrl').value = '';
+      document.getElementById('cfgPin').value = '';
+      setupDialog.close('cleared');
+      showToast('Device locked & local data cleared');
+    });
+
+    document.getElementById('brandIcon').addEventListener('error', e => {
+      e.currentTarget.style.display = 'none';
+      document.getElementById('brandDot').style.display = 'block';
     });
 
     document.getElementById('settingsBtn').addEventListener('click', openSetupDialog);
