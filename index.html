@@ -881,9 +881,9 @@
   <section class="northstar-bar" aria-label="Monthly North Star progress">
     <div class="northstar-left">
       <span id="nsMonthLabel">North Star</span>
-      <span id="nsClosedPill" class="northstar-pill">0 / 4 Closed</span>
+      <span id="nsClosedPill" class="northstar-pill">0 / 8 Closed</span>
     </div>
-    <div id="nsMetaText" class="northstar-meta">Target: 4+ deals/mo</div>
+    <div id="nsMetaText" class="northstar-meta">Target: 8+ deals/mo</div>
   </section>
 
   <main class="shell">
@@ -1372,7 +1372,7 @@
       document.getElementById('kpiFollowUp').textContent = '-';
       document.getElementById('deskFollowBadge').textContent = '0';
       document.getElementById('navFollowBadge').style.display = 'none';
-      document.getElementById('nsClosedPill').textContent = '0 / 4 Closed';
+      document.getElementById('nsClosedPill').textContent = '0 / 8 Closed';
       document.getElementById('nsClosedPill').classList.remove('hit');
       document.getElementById('nsMetaText').textContent = 'Enter PIN to load';
       document.getElementById('leadsGrid').innerHTML = '<div class="empty-state">Locked. Enter your PIN in Settings to load leads.</div>';
@@ -1850,7 +1850,7 @@
       const mClosed = res.stats.monthClosed || 0;
       const mBooked = res.stats.monthBooked || 0;
       const mCross = res.stats.monthCrossSellClosed || 0;
-      const mTarget = res.stats.monthTarget || 4;
+      const mTarget = res.stats.monthTarget || 8;
       document.getElementById('nsMonthLabel').textContent = state.currentMonth + ' North Star';
       const nsPill = document.getElementById('nsClosedPill');
       nsPill.textContent = mClosed + ' / ' + mTarget + ' Closed';
